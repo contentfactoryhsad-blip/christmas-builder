@@ -318,13 +318,28 @@ const newText = asset => ({
  * eraser 만 배경 픽셀 좌표라 에셋을 바꾸면 버린다. i 는 같은 종류 안에서 몇 번째인지 (놓을 자리를 비키는 데 쓴다).
  * 그리는 순서는 state.slots 순서 그대로 — 제품·오브젝트가 섞여 있다.
  */
+/**
+ * i 번째 슬롯을 가운데에서 좌우로 얼마나 비켜 놓을지 (배경 폭 대비).
+ * 0.1 씩 고정으로 비키면 미리보기 창이 좁은 에셋(Product Type 은 배경 폭의 0.41)에서
+ * 4·5번째가 반쯤 잘리고 6번째는 창 밖으로 나가 안 보였다 — 창 폭의 60% 안에 여섯 개가 다 들어가게 줄인다.
+ */
+function spreadDx(i) {
+  if (!i) return 0;
+  let step = 0.1;
+  if (state.bg) {
+    const half = previewWindow().w / 2 / state.bg.w;
+    step = Math.min(step, (half * 0.6) / Math.ceil((MAX_PRODUCTS - 1) / 2));
+  }
+  return (i % 2 ? 1 : -1) * Math.ceil(i / 2) * step;
+}
+
 const newSlot = (i, kind = 'product') => ({
   kind,            // 'product' (링크·업로드) | 'object' (OBJECTS 에서 고름)
   object: null,    // 오브젝트 슬롯이면 OBJECTS 항목
   product: null,   // ProductImage (productImportFlow.js) + img — 오브젝트도 같은 모양으로 담는다
   url: '',
   // 둘째부터는 좌우로 번갈아 비켜 놓는다 — 한자리에 겹쳐 나오면 뒤엣것을 못 찾는다
-  place: { scale: 1, dx: i ? (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.1 : 0, dy: 0 },
+  place: { scale: 1, dx: spreadDx(i), dy: 0 },
   fx: cloneFx(DEFAULT_FX),
   eraser: null,
   // 색 소스 영역. quadN: 제품 사각형 기준 0~1 네 점, infill: 그 영역을 제품 사진에서 펴서 잘라낸 것,
